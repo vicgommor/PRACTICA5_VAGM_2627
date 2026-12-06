@@ -1,49 +1,106 @@
 import 'package:flutter/material.dart';
+import 'package:paisesgui/data/repositories/weather_repository.dart';
+import 'package:paisesgui/ui/widgets/my_circular_progress_indicator.dart';
 
-class MyWeatherInfo extends StatelessWidget {
-  const MyWeatherInfo({super.key});
+class MyWeatherInfo extends StatefulWidget {
+  const MyWeatherInfo({
+    required this.latitud,
+    required this.longitud,
+    super.key,
+  });
+
+  final double? latitud;
+  final double? longitud;
+
+  @override
+  State<MyWeatherInfo> createState() => _MyWeatherInfoState();
+}
+
+class _MyWeatherInfoState extends State<MyWeatherInfo> {
+  late Future<dynamic> info;
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.longitud != null && widget.latitud != null) {
+      info = RepositoryWeather.obtenerClima(
+          longitud: widget.longitud!,
+          latitud: widget.latitud!);
+    } else {
+      info = Future.value(null);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: info,
+      builder: (BuildContext context, AsyncSnapshot snapshot) {
+        if (snapshot.connectionState == ConnectionState.done) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Text("Error: ${snapshot.error.toString()}"),
+            );
+          } else if (snapshot.hasData &&
+              snapshot.data["current_weather"] != null) {
+            String temperatura =
+                snapshot.data["current_weather"]["temperature"].toString();
+            String velViento =
+                snapshot.data["current_weather"]["windspeed"].toString();
+            String direccionViento =
+                snapshot.data["current_weather"]["winddirection"].toString();
+            String codigo =
+                snapshot.data["current_weather"]["weathercode"].toString();
 
-    return Column(
-      children: [
-        _obtenerIconoTiempo("0"),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.thermostat,
-              size: 35,
-            ),
-            Text(
-              "5º",
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.wind_power, size: 35),
-            const SizedBox(width: 30),
-            Text(
-              "20 km/h",
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(width: 30),
-            obtenerWidgetDireccionViento("0.0", context),
-          ],
-        ),
-      ],
+            return Column(
+              children: [
+                _obtenerIconoTiempo(codigo),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.thermostat,
+                      size: 35,
+                    ),
+                    Text(
+                      "$temperaturaº",
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.wind_power, size: 35),
+                    const SizedBox(width: 30),
+                    Text(
+                      "$velViento km/h",
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(width: 30),
+                    obtenerWidgetDireccionViento(direccionViento, context),
+                  ],
+                ),
+              ],
+            );
+          }
+
+          return const Center(
+            child: Text("No hay información del tiempo"),
+          );
+        }
+
+        return const MyCircularProgressIndicator();
+      },
     );
   }
 
-  Widget obtenerWidgetDireccionViento(String direccionViento, BuildContext context) {
+  Widget obtenerWidgetDireccionViento(
+      String direccionViento, BuildContext context) {
     double dir = double.parse(direccionViento);
     late Icon icono;
-
     late String nombreViento;
 
     if (dir > 22.5 && dir < 65.5) {
@@ -71,6 +128,7 @@ class MyWeatherInfo extends StatelessWidget {
       icono = const Icon(Icons.north);
       nombreViento = "Tramontana";
     }
+
     return Row(children: [
       Text(
         nombreViento,
